@@ -14,7 +14,8 @@ email = obinary010@gmail.com
 
 
 # ---------------------------------------------------------- VIDEOS
-# A sliding row of six videos (up to twelve if you list more).
+# Six videos in one line: three are visible, and the arrows on the
+# left and right switch between the first and the next three.
 # The first link here is shown first. The rest is filled with the
 # newest YouTube videos. Put a new software video here and it
 # takes first place.
@@ -23,8 +24,8 @@ email = obinary010@gmail.com
 
 
 # ----------------------------------------------------------- TOOLS
-# One [tool] block for each tool. Every tool is one bar. With two
-# or more tools the row slides, with an arrow on the right.
+# One [tool] block for each tool. The first one is always visible.
+# With two or more, arrows appear and the right one shows the others.
 #   button (up to four) = small text | name | link
 # If the link is a file (.exe .dmg .zip .zxp .jsx .ffx ...) the
 # button says "Download", otherwise it says "Open".

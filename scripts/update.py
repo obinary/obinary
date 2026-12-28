@@ -108,16 +108,29 @@ def img(file, w, alt, link="", tip=""):
     i = f'<img align="top" src="./assets/{file}" width="{w}" alt="{esc(alt)}"' + (f' title="{esc(tip)}"' if tip else "") + ">"
     return f'<a href="{esc(link)}">{i}</a>' if link else i
 
-# A sliding row: <pre> is the one element that scrolls sideways on GitHub, and a link to a name inside it slides it there.
-def px(file, w, alt, link="", tip="", name="", h=0):
-    i = f'<img align="top" src="./assets/{file}" width="{w}"{f" height={chr(34)}{h}{chr(34)}" if h else ""} alt="{esc(alt)}">'
-    return f'<a{f" id={chr(34)}{name}{chr(34)}" if name else ""} href="{esc(link)}" title="{esc(tip or alt)}">{i}</a>'
-def chevron(name, w, h, left=False):
-    c, d = w / 2, -1 if left else 1
-    out(name, f"0 0 {w} {h}", panel(0, 0, w, h, r=14) + f'<circle cx="{c}" cy="{h/2}" r="15" fill="{"#2c2c2c" if left else WHITE}"/><path {stroke(WHITE if left else INK, 2.6)} d="M{c-2.5*d} {h/2-5.5}l{5.5*d} 5.5l{-5.5*d} 5.500"/>', title="Back" if left else "More")
-def slider(items, key, h, tip):
-    chevron(f"{key}-next", 44, h + 36)
-    return f'<a href="#{key}-more" title="{esc(tip)}"><img align="right" src="./assets/{key}-next.svg" width="44" alt="{esc(tip)}"></a>\n<pre>{"".join(items)}</pre>'
+# One line with an arrow on each side. GitHub allows no scripts, so this uses two <details> with the same name: opening one
+# closes the other, in place, without moving the page. The left arrow opens page one, the right arrow opens page two.
+ARROW = 4                                                          # width of an arrow, in percent of the page
+def tile(name, side, tall, small, tip):
+    """An arrow. tall and small are its height compared to its width, on a computer and on a phone."""
+    d = "M57 33l-17 17l17 17" if side == "left" else "M43 33l17 17l-17 17"
+    for n, r, low in ((name, tall, 97), (f"{name}-s", small, 240)):   # low: empty space below, as tall as the space below a page
+        h = round(100 * r, 1)
+        out(n, f"0 0 100 {h + low}", panel(0, 0, 100, h, r=30).replace('stroke-width="1.5"', 'stroke-width="3.5"')
+            + f'<g transform="translate(0 {h/2-50:.1f})"><circle cx="50" cy="50" r="36" fill="{WHITE}"/><path {stroke(INK, 7)} d="{d}"/></g>', title=tip)
+    return (f'<a id="{name}" title="{esc(tip)}"><picture><source media="(max-width: 620px)" srcset="./assets/{name}-s.svg">'
+            f'<img align="{side}" src="./assets/{name}.svg" width="{ARROW}%" alt="{esc(tip)}"></picture></a>')
+def pages(key, first, second, tall, small, tips):
+    left, right = tile(f"{key}-back", "left", tall, small, tips[0]), tile(f"{key}-next", "right", tall, small, tips[1]); out("space", "0 0 100 10", ""); out("space-low", "0 0 1 16", "")
+    for n, c in (("dot", "#0d1117"), ("dot-light", "#ffffff")): out(n, "0 0 5 5", f'<rect width="5" height="5" fill="{c}"/>')
+    # GitHub adds a small triangle and 16 px under each <details>. The tags make the triangle tiny, the dot hides it,
+    # and the two empty pictures keep both pages at the same height, so nothing jumps.
+    tags = ("samp", "samp", "sup", "sub", "sub"); empty = lambda f, a: f'<a id="{f}"><img {a} src="./assets/{f}.svg" alt=""></a>'
+    wide, low = empty("space", 'align="right" width="92%" height="21"'), empty("space-low", 'align="top" width="1" height="16"')
+    dot = '<sup><a id="dot"><picture><source media="(prefers-color-scheme: light)" srcset="./assets/dot-light.svg"><img align="top" src="./assets/dot.svg" width="5" height="5" alt=""></picture></a></sup>'
+    return ("<div>" + "".join(f"<{t}>" for t in tags) + f'<details name="{key}"><summary><div>{wide}{right}'
+            f'<details name="{key}" open><summary><div>{dot}</div><div>{left}</div></summary><div align="center">{first}</div></details></div></summary>'
+            f'<div align="center">{second}</div><div>{low}</div></details><div><br clear="all"></div>' + "".join(f"</{t}>" for t in tags[::-1]) + "</div>")
 
 # ------------------------------------------------------------ title and contact
 def profile(contact):
@@ -263,19 +276,16 @@ def tool_bar(k, t):
         parts.append((f"{key}-{z+1}", x - (0 if z else 0), W if z == len(bs) - 1 else x + bw, c, link, f'{lab} {t["name"]}: {small}, {big}', f'{lab} {t["name"]} for {big}'))
     return frame, parts
 def tools(ts):
-    many = len(ts) > 1; BAR = 700; BH = round(TH * BAR / W); md = []
+    many = len(ts) > 1; md = []; scale = .84 if many else 1
     for k, t in enumerate(ts, 1):
-        frame, parts = tool_bar(k, t); row = ""; used = 0
-        for n, (file, a, z, art, link, alt, tip) in enumerate(parts):
-            if many: e = round(z * BAR / W); w = e - used; used = e; row += px(f"{file}.svg", w, alt, link, tip, "tools-start" if k == 1 and n == 0 else "", BH)
-            else: row += img(f"{file}.svg", f"{math.floor((z - a) * 1000) / 10000:g}%", alt, link, tip)
-            out(file, f"{a:.2f} 0 {z-a:.2f} {TH + (0 if many else G)}", frame + art, title=alt, stretch=many)
-        if many and k > 1:                                         # small arrow after each bar: next tool, or back to the first
-            last = k == len(ts); chevron(f"tool-{k}-arrow", 44, BH, left=last)
-            row += px(f"tool-{k}-arrow.svg", 44, "Back to the first tool" if last else "Next tool", "#tools-start" if last else f"#tools-{k+1}", name="tools-more" if k == 2 else f"tools-{k}")
-        elif many: out("tool-gap", f"0 0 12 {BH}", ""); row += '<img align="top" src="./assets/tool-gap.svg" width="12" alt="">'
+        frame, parts = tool_bar(k, t); row = ""
+        for file, a, z, art, link, alt, tip in parts:
+            row += img(f"{file}.svg", f"{math.floor((z - a) * 10 * scale) / 100:g}%", alt, link, tip)
+            out(file, f"{a:.2f} 0 {z-a:.2f} {TH+G}", frame + art, title=alt)
         md.append(row)
-    return slider(md, "tools", BH, "More tools") if many else f"<p>{md[0]}</p>" if md else ""
+    if not many: return f"<p>{md[0]}</p>" if md else ""
+    tall = TH / W * 84 / ARROW                                     # tool one first, all others behind the right arrow
+    return pages("tools", md[0], "<br>".join(md[1:]), tall, tall, ("First tool", "More tools"))
 
 # ------------------------------------------------------------ videos
 def videos(chosen):
@@ -284,9 +294,9 @@ def videos(chosen):
         for e in re.findall(r"<entry>.*?</entry>", get(FEED).decode(), re.S):
             v = re.search(r"<yt:videoId>([\w-]+)", e).group(1); feed.append((v, html.unescape(re.search(r"<title>(.*?)</title>", e, re.S).group(1)))); dates[v] = re.search(r"<published>([\d-]{10})", e).group(1)
     except Exception as e: print("YouTube list not available today:", e)
-    names = dict(feed); ids = list(dict.fromkeys(chosen + [v for v, _ in feed]))[:max(6, min(len(chosen), 12))]
+    names = dict(feed); ids = list(dict.fromkeys(chosen + [v for v, _ in feed]))[:6]
     if len(ids) < 3: raise ValueError("fewer than three videos found")
-    md, new = [], {}; S = 2; VW, CW, H = 234, 222, 210
+    md, new = [], {}; S = 2.4; CW, H, GAP, WIDE = 222, 210, 12, 85; I = lambda v: round(v * S)
     F = lambda w, z: ImageFont.truetype(f"{HERE}/fonts/geist-{w}.ttf", round(z * S))
     for i, v in enumerate(ids):
         title = names.get(v) or json.loads(get(f"https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={v}&format=json"))["title"]
@@ -295,21 +305,25 @@ def videos(chosen):
             try: pic = Image.open(io.BytesIO(get(f"https://i.ytimg.com/vi/{v}/{q}.jpg"))).convert("RGB"); break
             except Exception: pic = None
         if pic is None: raise ValueError(f"no thumbnail for {v}")
-        Z = 4; cv = Image.new("RGBA", (VW * S, H * S), (0, 0, 0, 0)); cw, th = CW * S, round(CW * S * 9 / 16)      # drawn large, saved at 2x for smooth corners
-        card = Image.new("RGB", (cw, H * S), INK); r = pic.width * 9 / 16
+        card = Image.new("RGB", (I(CW), I(H)), INK); th = round(I(CW) * 9 / 16); r = pic.width * 9 / 16
         if pic.height > r + 2: pic = pic.crop((0, round((pic.height - r) / 2), pic.width, round((pic.height + r) / 2)))
-        card.paste(pic.resize((cw, th), Image.LANCZOS), (0, 0)); d = ImageDraw.Draw(card)
+        card.paste(pic.resize((I(CW), th), Image.LANCZOS), (0, 0)); d = ImageDraw.Draw(card)
         for k, l in enumerate(wrap(short, 14, 600, CW - 26, 2)): d.text((13 * S, th + (24 + k * 18) * S), l, font=F(600, 14), fill=WHITE, anchor="ls")
         when = datetime.date.fromisoformat(dates[v]).strftime("%d %b %Y").lstrip("0") if v in dates else "Watch on YouTube"
         y = (H - 14) * S; d.polygon([(13 * S, y - 9 * S), (13 * S, y), (20.5 * S, y - 4.5 * S)], fill="#a06bff"); d.text((26 * S, y), when, font=F(500, 12), fill=GREY, anchor="ls")
-        big = (cw * Z // S, H * Z); m = Image.new("L", big, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, big[0] - 1, big[1] - 1), 16 * Z, fill=255)
-        ln = Image.new("L", big, 0); ImageDraw.Draw(ln).rounded_rectangle((0, 0, big[0] - 1, big[1] - 1), 16 * Z, outline=46, width=round(1.2 * Z))
-        card.paste(Image.new("RGB", card.size, WHITE), (0, 0), ln.resize(card.size, Image.LANCZOS)); cv.paste(card, (0, 0), m.resize(card.size, Image.LANCZOS))
-        buf = io.BytesIO(); cv.save(buf, "WEBP", quality=88, method=6); new[f"video-{i+1}.webp"] = buf.getvalue()
-        md.append(px(f"video-{i+1}.webp", VW, title, f"https://www.youtube.com/watch?v={v}", f"Watch: {title}", "videos-start" if i == 0 else ""))
+        def save(name, c, r, line, w, h):                          # rounded corners and a thin line, drawn large and made smaller
+            Z = 4; big = (c.width * Z, c.height * Z); box = (0, 0, big[0] - 1, big[1] - 1); m = Image.new("L", big, 0); ImageDraw.Draw(m).rounded_rectangle(box, r * Z, fill=255)
+            ln = Image.new("L", big, 0); ImageDraw.Draw(ln).rounded_rectangle(box, r * Z, outline=46, width=round(line * Z)); cv = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+            c.paste(Image.new("RGB", c.size, WHITE), (0, 0), ln.resize(c.size, Image.LANCZOS)); cv.paste(c, (0, 0), m.resize(c.size, Image.LANCZOS))
+            buf = io.BytesIO(); cv.save(buf, "WEBP", quality=88, method=6); new[name] = buf.getvalue()
+        g = 0 if i % 3 == 2 else GAP                               # no space after the last card of a line
+        save(f"video-{i+1}.webp", card, 16 * S, .7 * S, I(CW + g), I(H))
+        save(f"video-{i+1}-s.webp", pic.resize((333, 187), Image.LANCZOS), 24, 2, round((CW + g) * 1.5), 205)      # phones: only the picture
+        md.append(f'<a href="https://www.youtube.com/watch?v={v}" title="{esc("Watch: " + title)}"><picture><source media="(max-width: 620px)" srcset="./assets/video-{i+1}-s.webp">'
+                  f'<img align="top" src="./assets/video-{i+1}.webp" width="{math.floor((CW + g) / (3 * CW + 2 * GAP) * WIDE * 100) / 100:g}%" alt="{esc(title)}"></picture></a>')
     for f, data in new.items(): open(f"{OUT}/{f}", "wb").write(data)
-    chevron("videos-back", 44, H, left=True); md.append(px("videos-back.svg", 44, "Back to the first video", "#videos-start", name="videos-more"))
-    return slider(md, "videos", H, "More videos")
+    one, two = "".join(md[:3]), "".join(md[3:]); k = WIDE / (3 * CW + 2 * GAP) / ARROW
+    return pages("videos", one, two, H * k, (205 + 187) / 1.5 * k, ("First videos", "More videos")) if two else f'<div align="center">{one}</div>'
 
 # ------------------------------------------------------------ tech stack
 def tech(rows):
