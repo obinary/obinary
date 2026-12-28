@@ -1,17 +1,63 @@
-<p><img align="top" src="./assets/profile.svg" width="100%" alt="Obinary, Creative Engineer. Making the things designers wish existed: 3D motion on loop, tools that end busywork."><br><a href="https://obinary.gumroad.com"><img align="top" src="./assets/nav-assets.svg" width="33.33%" alt="Free assets"></a><a href="https://www.youtube.com/@obinary"><img align="top" src="./assets/nav-tutorials.svg" width="33.33%" alt="Tutorials"></a><a href="https://instagram.com/obinarystudio"><img align="top" src="./assets/nav-projects.svg" width="33.33%" alt="Projects"></a><br><a href="https://instagram.com/obinarystudio"><img align="top" src="./assets/stat-community.svg" width="25%" alt="9.2K followers on Instagram"></a><a href="https://obinary.gumroad.com"><img align="top" src="./assets/stat-store.svg" width="25%" alt="8 products in the store"></a><a href="https://github.com/obinary/lensbar"><img align="top" src="./assets/stat-platforms.svg" width="25%" alt="Lensbar runs on 4 platforms"></a><a href="https://github.com/obinary/lensbar/releases"><img align="top" src="./assets/stat-releases.svg" width="25%" alt="18 Lensbar versions shipped"></a><br><img align="top" src="./assets/toolbox.svg" width="100%" alt="Toolbox: After Effects, Blender, Photoshop, Premiere Pro, Cavalry, JavaScript and Python"><br><img align="top" src="./assets/squares.svg" width="100%" alt="Obinary, spelled out in small squares"></p>
+<p><img align="top" src="./assets/profile.svg" width="100%" alt="Obinary, Creative Engineer. Code in. Busywork out. Plugins, scripts and software that help motion designers work faster. Open for projects."></p>
 
-### Latest drops
+<p>
+  <a href="https://instagram.com/obinarystudio"><img src="./assets/social-instagram.svg" height="32" alt="Instagram"></a>
+  <a href="https://www.youtube.com/@obinary"><img src="./assets/social-youtube.svg" height="32" alt="YouTube"></a>
+  <a href="https://www.behance.net/obinary"><img src="./assets/social-behance.svg" height="32" alt="Behance"></a>
+  <a href="https://obinary.gumroad.com"><img src="./assets/social-gumroad.svg" height="32" alt="Gumroad"></a>
+  <a href="https://www.patreon.com/Obinary"><img src="./assets/social-patreon.svg" height="32" alt="Patreon"></a>
+  <a href="https://www.pinterest.com/obinary_"><img src="./assets/social-pinterest.svg" height="32" alt="Pinterest"></a>
+  <a href="https://www.facebook.com/Obinary2"><img src="./assets/social-facebook.svg" height="32" alt="Facebook"></a>
+  <a href="https://x.com/Obinary_"><img src="./assets/social-x.svg" height="32" alt="X"></a>
+</p>
 
-<p><a href="https://obinary.gumroad.com/l/mandala-flip"><img align="top" src="./assets/mandala-flip.svg" width="50%" alt="Mandala Flip, a Blender Geometry Nodes loop"></a><a href="https://obinary.gumroad.com/l/ModifierQS"><img align="top" src="./assets/modifier-quick-search.svg" width="50%" alt="Modifier Quick Search, a Blender add-on opened with Ctrl and Space"></a><a href="https://obinary.gumroad.com/l/taikwm"><img align="top" src="./assets/halftone.svg" width="50%" alt="Halftone Retro Print, an After Effects preset"></a><a href="https://obinary.gumroad.com/l/ditherpack"><img align="top" src="./assets/dither.svg" width="50%" alt="Bitmap Dither Patterns, a 4K texture pack"></a><a href="https://obinary.gumroad.com/l/motionfolder"><img align="top" src="./assets/folder-motion.svg" width="50%" alt="Folder Motion Pack, five animated folders"></a><a href="https://obinary.gumroad.com/l/Refratedglassmap"><img align="top" src="./assets/refracted-glass.svg" width="50%" alt="Refracted Glass Maps, over 20 textures in PSD and PNG"></a></p>
+<p><img align="top" src="./assets/stats.svg" width="100%" alt="9.2K on Instagram, 3.78K YouTube subscribers, 154 videos, 18 releases"><br><img align="top" src="./assets/snake.svg" width="100%" alt="A snake eating the word Obinary, square by square"></p>
 
-### Featured tool
+### Featured tools
 
-<p><a href="https://github.com/obinary/lensbar"><img align="top" src="./assets/lensbar.svg" width="100%" alt="Lensbar, fast screen recording and screenshots for Windows, Mac, Chrome and Firefox"></a></p>
+<!--
+  ADD A NEW TOOL
+  1. Open assets/tool-template-left.svg (or -right.svg for the right column), change the words, save it as a new file.
+  2. Below, put your new file name in place of tool-next.svg, with the link to the tool.
+-->
+<p><a href="https://github.com/obinary/lensbar"><img align="top" src="./assets/tool-lensbar.svg" width="50%" alt="Lensbar, screen recording and screenshots for Windows, Mac and browsers"></a><a href="https://obinary.gumroad.com/l/ModifierQS"><img align="top" src="./assets/tool-modifier-search.svg" width="50%" alt="Modifier Quick Search, a Blender add-on"></a><br><a href="https://github.com/obinary?tab=repositories"><img align="top" src="./assets/tool-next.svg" width="50%" alt="Next tool, in progress"></a><a href="https://instagram.com/obinarystudio"><img align="top" src="./assets/tool-custom.svg" width="50%" alt="Missing a plugin or a script? Send the idea, get it built"></a></p>
 
-[Windows & Mac](https://github.com/obinary/lensbar#download) &nbsp;·&nbsp; [Chrome Web Store](https://chromewebstore.google.com/detail/hoalfmjoomoaopbpkgdkeelbgphmkndb) &nbsp;·&nbsp; [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/lensbar-screenshot-recorder/)
+### Latest YouTube videos
 
-<br>
+<!--
+  CHOOSE YOUR VIDEOS
+  The code after "watch?v=" in a YouTube link is the video ID.
+  To swap a video, change its ID in BOTH places (the link and the image), then change the title and the length.
+-->
+<table><tr>
 
-<p><a href="https://instagram.com/obinarystudio"><img align="top" src="./assets/contact.svg" width="100%" alt="Bold idea? Send a DM and get it built."></a></p>
+<!-- VIDEO 1 -->
+<td width="33%" valign="top">
+<a href="https://www.youtube.com/watch?v=SGjSgIEkGy8"><img src="https://i.ytimg.com/vi/SGjSgIEkGy8/maxresdefault.jpg" width="100%" alt="Abstract Flip Wave Shape in Cavalry"></a>
+<sub><b>Abstract Flip Wave Shape in Cavalry</b></sub>
+<br><sub>▶ 2:17</sub>
+</td>
 
-[Instagram](https://instagram.com/obinarystudio) &nbsp;·&nbsp; [YouTube](https://www.youtube.com/@obinary) &nbsp;·&nbsp; [Behance](https://www.behance.net/obinary) &nbsp;·&nbsp; [X](https://x.com/Obinary_)
+<!-- VIDEO 2 -->
+<td width="33%" valign="top">
+<a href="https://www.youtube.com/watch?v=sasxzXKfJMY"><img src="https://i.ytimg.com/vi/sasxzXKfJMY/maxresdefault.jpg" width="100%" alt="3 Transitions That Make Your SaaS Videos Pop"></a>
+<sub><b>3 Transitions That Make Your SaaS Videos Pop</b></sub>
+<br><sub>▶ 18:09</sub>
+</td>
+
+<!-- VIDEO 3 -->
+<td width="33%" valign="top">
+<a href="https://www.youtube.com/watch?v=Hr-XIrzdp98"><img src="https://i.ytimg.com/vi/Hr-XIrzdp98/maxresdefault.jpg" width="100%" alt="Gravity Pull Object Motion in Cavalry"></a>
+<sub><b>Gravity Pull Object Motion in Cavalry</b></sub>
+<br><sub>▶ 5:14</sub>
+</td>
+
+</tr></table>
+
+### Tech stack
+
+<p><img align="top" src="./assets/tech-stack.svg" width="100%" alt="After Effects, Premiere Pro, Photoshop, Blender, Cavalry, JavaScript, Python, HTML5, CSS3, FFmpeg, GitHub"></p>
+
+### Achievements
+
+<a href="https://github.com/obinary?tab=achievements"><img src="https://github.githubassets.com/assets/quickdraw-default-39c6aec8ff89.png" width="88" alt="GitHub achievement: Quickdraw"></a>
