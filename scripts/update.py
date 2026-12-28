@@ -6,6 +6,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HERE, OUT = f"{ROOT}/scripts", f"{ROOT}/assets"
 USER = "obinary"
+POPULAR = "https://www.youtube.com/feeds/videos.xml?playlist_id=UULPihrjDV3N4-yXfbUduGi7rg"
 FEED = "https://www.youtube.com/feeds/videos.xml?playlist_id=UULFihrjDV3N4-yXfbUduGi7rg"   # full videos only, no Shorts
 W, G, R = 1000, 16, 22
 INK, TILE, WHITE, GREY, VIO, LILAC = "#121212", "#1d1d1d", "#ffffff", "#a3a3a3", "#8340ff", "#b48aff"
@@ -22,7 +23,7 @@ def esc(s): return html.escape(s, quote=True)
 
 # ------------------------------------------------------------ settings
 def settings():
-    s = {"videos": [], "tools": [], "numbers": [], "tech": []}; cur = None
+    s = {"videos": [], "tools": [], "numbers": [], "tech": [], "contact": {}}; cur = None
     for n, raw in enumerate(open(f"{ROOT}/settings.txt", encoding="utf-8-sig"), 1):
         line = raw.strip()
         if not line or line.startswith("#"): continue
@@ -45,6 +46,7 @@ def settings():
             else: s["tools"][-1][k.lower()] = v
         elif cur == "numbers":
             p = [q.strip() for q in v.split("|")]; s["numbers"].append((k, p[0], p[1] if len(p) > 1 else ""))
+        elif cur == "contact": s["contact"][k.lower()] = v
         else: s["tech"].append((k, v))
     for t in s["tools"]:
         if not t.get("name"): sys.exit("settings.txt: every [tool] needs a 'name ='")
@@ -92,9 +94,9 @@ def panel(x, y, w, h, fill=INK, r=R):
 def stroke(c, w=3): return f'fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"'
 STILL = "@media (prefers-reduced-motion:reduce){*{animation-play-state:paused!important}}"
 written = set()
-def out(name, box, body, css="", defs="", title=""):
+def out(name, box, body, css="", defs="", title="", stretch=False):
     css = f"<style>{css}{STILL}</style>" if css else ""; defs = f"<defs>{defs}</defs>" if defs else ""
-    open(f"{OUT}/{name}.svg", "w", encoding="utf-8").write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}" role="img"><title>{esc(title)}</title>{css}{defs}{body}</svg>\n')
+    open(f"{OUT}/{name}.svg", "w", encoding="utf-8").write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}"{" preserveAspectRatio={0}none{0}".format(chr(34)) if stretch else ""} role="img"><title>{esc(title)}</title>{css}{defs}{body}</svg>\n')
     written.add(f"{name}.svg")
 
 class Cell:
@@ -106,17 +108,52 @@ def img(file, w, alt, link="", tip=""):
     i = f'<img align="top" src="./assets/{file}" width="{w}" alt="{esc(alt)}"' + (f' title="{esc(tip)}"' if tip else "") + ">"
     return f'<a href="{esc(link)}">{i}</a>' if link else i
 
+# A sliding row: <pre> is the one element that scrolls sideways on GitHub, and a link to a name inside it slides it there.
+def px(file, w, alt, link="", tip="", name="", h=0):
+    i = f'<img align="top" src="./assets/{file}" width="{w}"{f" height={chr(34)}{h}{chr(34)}" if h else ""} alt="{esc(alt)}">'
+    return f'<a{f" id={chr(34)}{name}{chr(34)}" if name else ""} href="{esc(link)}" title="{esc(tip or alt)}">{i}</a>'
+def chevron(name, w, h, left=False):
+    c, d = w / 2, -1 if left else 1
+    out(name, f"0 0 {w} {h}", panel(0, 0, w, h, r=14) + f'<circle cx="{c}" cy="{h/2}" r="15" fill="{"#2c2c2c" if left else WHITE}"/><path {stroke(WHITE if left else INK, 2.6)} d="M{c-2.5*d} {h/2-5.5}l{5.5*d} 5.5l{-5.5*d} 5.500"/>', title="Back" if left else "More")
+def slider(items, key, h, tip):
+    chevron(f"{key}-next", 44, h + 36)
+    return f'<a href="#{key}-more" title="{esc(tip)}"><img align="right" src="./assets/{key}-next.svg" width="44" alt="{esc(tip)}"></a>\n<pre>{"".join(items)}</pre>'
+
+# ------------------------------------------------------------ title and contact
+def profile(contact):
+    src = open(f"{HERE}/pictures/profile.svg", encoding="utf-8").read(); cut = 550
+    for n, x, w in (("profile-1", 0, cut), ("profile-2", cut, W - cut)):
+        open(f"{OUT}/{n}.svg", "w", encoding="utf-8").write(re.sub(r'viewBox="[^"]*"', f'viewBox="{x} 0 {w} 366"', src, count=1))
+    link = contact.get("message") or "mailto:" + contact.get("email", "")
+    return (f"<p>{img('profile-1.svg', '55%', 'Obinary, Creative Engineer. Code in. Busywork out. Plugins, scripts and software that help motion designers work faster.', f'https://github.com/{USER}?tab=repositories', 'See the projects')}"
+            f"{img('profile-2.svg', '45%', 'Open for projects. Send a message.', link, 'Open for projects: send a message')}</p>")
+def contact(c):
+    cards = []
+    if c.get("message"): cards.append(("Send a message", "Instagram DM, for a quick chat", c["message"], '<path d="M17 21a6 6 0 0 1 6-6h14a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6h-8l-8 7v-7.300a6 6 0 0 1-4-5.700zM25 26h.1M30 26h.1M35 26h.1"/>', WHITE, INK))
+    if c.get("email"): cards.append(("Send an email", c["email"], f"mailto:{c['email']}?subject=Project%20for%20Obinary", '<rect x="14" y="18" width="32" height="24" rx="5"/><path d="M15 21l15 12l15-12"/>', VIO, WHITE))
+    md = ""
+    for i, (t, sub, link, ic, bg, fg) in enumerate(cards):
+        q = Cell(i / len(cards), (i + 1) / len(cards)); H = 112; x = q.x
+        b = panel(x, 0, q.w, H) + f'<g transform="translate({x+24:.2f},26)"><rect width="60" height="60" rx="16" fill="{bg}"/><g {stroke(fg, 3.2)}>{ic}</g></g>' + text(t, x + 106, 52, 28, 600, track=-.5) + text(sub, x + 107, 81, fit(sub, 19, 500, q.w - 180), 500, GREY)
+        b += f'<path {stroke(WHITE, 3)} d="M{x+q.w-52:.2f} 65l18-18m-14 0h14v14"/>'
+        out(f"contact-{i+1}", q.box(H), b, title=f"{t}: {sub}"); md += img(f"contact-{i+1}.svg", q.pct(), f"{t}: {sub}", link, t)
+    return f"<p>{md}</p>"
+
 # ------------------------------------------------------------ numbers
 NUM = {"instagram": (WHITE, INK, '<rect x="16" y="16" width="26" height="26" rx="8"/><circle cx="29" cy="29" r="6"/>'),
        "subscribers": (VIO, WHITE, '<circle cx="25" cy="23" r="6.500"/><path d="M13 43c0-7 5-11 12-11s12 4 12 11M37 18a6.500 6.500 0 0 1 0 10M43 42c0-5-1.500-8-5-10"/>'),
        "videos": (WHITE, INK, '<rect x="14" y="17" width="30" height="24" rx="5"/><path d="M26 24v10l8-5z"/>'),
+       "top tutorial": ("#2c2c2c", WHITE, '<path d="M20 14h18v9a9 9 0 0 1-18 0zM20 17h-5c0 6 2 8 6 9M38 17h5c0 6-2 8-6 9M29 32v7M22 43h14M25 39h8"/>'),
        "releases": ("#2c2c2c", WHITE, '<path d="M29 14l13 7.500v15L29 44l-13-7.500v-15zM16 21.500l13 7.500l13-7.500M29 29v15"/>')}
 def numbers(rows):
     md = ""; n = len(rows)
     for i, (name, val, link) in enumerate(rows):
+        if val.lower() == "auto":                                  # most watched video of the channel, straight from YouTube
+            e = re.search(r"<entry>.*?</entry>", get(POPULAR).decode(), re.S).group(0); v = int(re.search(r'<media:statistics views="(\d+)"', e).group(1))
+            val = f"{v/1e6:.1f}M views" if v >= 1e6 else f"{round(v/1000)}K views" if v >= 1000 else f"{v} views"; link = link or "https://www.youtube.com/watch?v=" + re.search(r"<yt:videoId>([\w-]+)", e).group(1)
         c = Cell(i / n, (i + 1) / n); bg, fg, ic = NUM.get(name.lower(), ("#2c2c2c", WHITE, '<path d="M17 38l8-9l6 5l11-14"/>')); H = 100
         b = panel(c.x, 0, c.w, H) + f'<g transform="translate({c.x+20:.2f},21)"><rect width="58" height="58" rx="15" fill="{bg}"/><g {stroke(fg)}>{ic}</g></g>'
-        b += text(name, c.x + 94, 45, fit(name, 20, 500, c.w - 108), 500, GREY) + text(val, c.x + 93, 78, 31, 600, track=-.6)
+        b += text(name, c.x + 94, 45, fit(name, 20, 500, c.w - 108), 500, GREY) + text(val, c.x + 93, 78, fit(val, 31, 600, c.w - 104), 600, track=-.6)
         out(f"number-{i+1}", c.box(H), b, title=f"{name}: {val}"); md += img(f"number-{i+1}.svg", c.pct(), f"{name}: {val}", link, f"Open {name}")
     return f"<p>{md}</p>"
 
@@ -130,61 +167,74 @@ def contributions():
     if len(days) < 300 or not m: raise ValueError("the contribution chart could not be read")
     return days, m.group(1)
 
+GLYPHS = {"O": "01110 10001 10001 10001 10001 10001 01110", "B": "11110 10001 10001 11110 10001 10001 11110", "I": "111 010 010 010 010 010 111",
+          "N": "10001 11001 10101 10101 10011 10001 10001", "A": "01110 10001 10001 11111 10001 10001 10001", "R": "11110 10001 10001 11110 10100 10010 10001", "Y": "10001 10001 01010 00100 00100 00100 00100"}
 def snake():
+    """Round one: the snake eats the real contribution chart. Round two: it eats the name. Then it starts again."""
     days, total = contributions(); dates = sorted(days); first = datetime.date.fromisoformat(dates[0])
-    start = first - datetime.timedelta(days=(first.weekday() + 1) % 7); cell = {}; months = []
+    start = first - datetime.timedelta(days=(first.weekday() + 1) % 7); chart = {}
     for d in dates:
-        t = datetime.date.fromisoformat(d); k = (t - start).days; cell[(k // 7, k % 7)] = days[d]
-        if t.day == 1: months.append((k // 7 + (1 if k % 7 else 0), t.strftime("%b")))
-    N = max(x for x, _ in cell) + 1; X0, Y0 = 80, 92; P = (W - 32 - X0) / N; cs = P - 3.6
-    X = lambda x: X0 + x * P; Y = lambda y: Y0 + y * P
-    SHADE = ["#222222", "#5c5c5c", "#8f8f8f", "#c8c8c8", "#ffffff"]; L, STEP = 5, .075
-    food = {c for c, l in cell.items() if l}; left = set(food); path = [(i, 3) for i in range(-6, 1)]; ate = {}
-    def bfs(s, goals, block):
-        q = collections.deque([s]); prev = {s: None}
-        while q:
-            c = q.popleft()
-            if c in goals:
-                o = []
-                while c != s: o.append(c); c = prev[c]
-                return o[::-1]
-            for dx, dy in ((1, 0), (0, 1), (0, -1), (-1, 0)):
-                n = (c[0] + dx, c[1] + dy)
-                if n not in prev and n not in block and 0 <= n[0] < N and 0 <= n[1] < 7: prev[n] = c; q.append(n)
-    if (0, 3) in left: left.remove((0, 3)); ate[(0, 3)] = 6
-    while left:
-        edge = min(x for x, _ in left); near = {f for f in left if f[0] <= edge + 4}
-        for c in bfs(path[-1], near, set(path[-L:-1])) or bfs(path[-1], near, set()):
-            path.append(c)
-            if c in left: left.remove(c); ate[c] = len(path) - 1
-    if path[-1] != (N - 1, 3): path += bfs(path[-1], {(N - 1, 3)}, set(path[-L:-1])) or bfs(path[-1], {(N - 1, 3)}, set())
-    path += [(N + i, 3) for i in range(8)]
-    S = len(path) - 1 + 16; T = f"{S*STEP:.2f}s"; pc = lambda i: f"{100*i/S:.3f}%"
-    # everything below runs on one clock (CSS animations of the same length), so chart and snake can never drift apart
-    kf = "".join(f"{pc(i)}{{transform:translate({X(x):.2f}px,{Y(y):.2f}px)}}" for i, (x, y) in enumerate(path)
-                 if i in (0, len(path) - 1) or (path[i+1][0] - x, path[i+1][1] - y) != (x - path[i-1][0], y - path[i-1][1]))
-    css = f"@keyframes s{{{kf}100%{{transform:translate({X(path[-1][0]):.2f}px,{Y(3):.2f}px)}}}}.s{{animation:s {T} linear infinite backwards}}"
-    b = panel(0, 0, W, 262) + text(f"{total} contributions in the last year", 32, 46, 24, 600, track=-.3); lit = bar = ""
-    last = -9
-    for x, m in months:
-        if x - last >= 3 and x < N - 1: b += text(m, X(x), 80, 16.5, 500, GREY); last = x
-    for y, d in ((1, "Mon"), (3, "Wed"), (5, "Fri")): b += text(d, 32, Y(y) + cs - 1.5, 16.5, 500, GREY)
-    b += text("Less", 830, 45, 17, 500, GREY, anchor="end") + "".join(f'<rect x="{839+i*17}" y="32" width="14" height="14" rx="3.500" fill="{c}"/>' for i, c in enumerate(SHADE)) + text("More", 968, 45, 17, 500, GREY, anchor="end")
-    sq = lambda x, y, extra: f'<rect x="{X(x):.2f}" y="{Y(y):.2f}" width="{cs:.2f}" height="{cs:.2f}" rx="3.500" {extra}/>'
-    b += "".join(sq(x, y, f'fill="{SHADE[0]}"') for x, y in sorted(cell))
-    for k, c in enumerate(sorted(ate, key=ate.get)):
-        i = ate[c]
-        css += f"@keyframes c{k}{{0%,{pc(i-.35)}{{opacity:1}}{pc(i)},{pc(S-7)}{{opacity:0}}100%{{opacity:1}}}}.c{k}{{animation:c{k} {T} linear infinite}}"
-        lit += sq(*c, f'class="c{k}" fill="{SHADE[cell[c]]}"'); bar += f"{pc(i-.35)}{{transform:scaleX({k/len(ate):.4f})}}{pc(i)}{{transform:scaleX({(k+1)/len(ate):.4f})}}"
-    css += f"@keyframes b{{0%{{transform:scaleX(0)}}{bar}{pc(S-7)}{{transform:scaleX({1 if ate else 0})}}100%{{transform:scaleX(0)}}}}.b{{animation:b {T} linear infinite;transform-origin:32px 0}}"
-    body = ""
+        k = (datetime.date.fromisoformat(d) - start).days
+        if days[d]: chart[(k // 7, k % 7)] = days[d]
+    N = max(53, (datetime.date.fromisoformat(dates[-1]) - start).days // 7 + 1); cols = []
+    for ch in "OBINARY":
+        g = GLYPHS[ch].split(); cols += [[g[y][c] == "1" for y in range(7)] for c in range(len(g[0]))] + [[False] * 7]
+    off = (N - len(cols) + 1) // 2; name = {(x + off, y): (4, 4, 3, 2)[(x * 7 + y * 5) % 4] for x, c in enumerate(cols) for y in range(7) if c[y]}
+    P = 936 / N; cs = P - 3.8; X = lambda x: 32 + x * P; Y = lambda y: 34 + y * P
+    SHADE = ["#222222", "#5c5c5c", "#8f8f8f", "#c8c8c8", "#ffffff"]; L, STEP = 5, .07
+    def walk(food):
+        left = set(food); path = [(i, 3) for i in range(-6, 1)]; ate = {}
+        def bfs(s, goals, block):
+            q = collections.deque([s]); prev = {s: None}
+            while q:
+                c = q.popleft()
+                if c in goals:
+                    o = []
+                    while c != s: o.append(c); c = prev[c]
+                    return o[::-1]
+                for dx, dy in ((1, 0), (0, 1), (0, -1), (-1, 0)):
+                    n = (c[0] + dx, c[1] + dy)
+                    if n not in prev and n not in block and 0 <= n[0] < N and 0 <= n[1] < 7: prev[n] = c; q.append(n)
+        if (0, 3) in left: left.remove((0, 3)); ate[(0, 3)] = 6
+        while left:
+            edge = min(x for x, _ in left); near = {f for f in left if f[0] <= edge + 4}
+            for c in bfs(path[-1], near, set(path[-L:-1])) or bfs(path[-1], near, set()):
+                path.append(c)
+                if c in left: left.remove(c); ate[c] = len(path) - 1
+        if path[-1] != (N - 1, 3): path += bfs(path[-1], {(N - 1, 3)}, set(path[-L:-1])) or bfs(path[-1], {(N - 1, 3)}, set())
+        return path + [(N + i, 3) for i in range(L + 3)], ate
+    REST = 30                                                      # steps between the rounds, while new squares fade in
+    rounds = []; t = 0
+    for food in (chart, name): path, ate = walk(food); rounds.append((food, path, ate, t)); t += len(path) - 1 + REST
+    S = t; T = f"{S*STEP:.2f}s"; pc = lambda i: f"{100*i/S:.3f}%"
+    # everything runs on one clock (CSS animations of the same length), so squares and snake can never drift apart
+    kf = ""
+    for food, path, ate, t0 in rounds:
+        for i, (x, y) in enumerate(path):
+            if 0 < i < len(path) - 1 and (path[i+1][0] - x, path[i+1][1] - y) == (x - path[i-1][0], y - path[i-1][1]): continue
+            kf += f"{pc(t0+i)}{{transform:translate({X(x):.2f}px,{Y(y):.2f}px){';animation-timing-function:step-end' if i == len(path)-1 else ''}}}"
+    css = f"@keyframes s{{{kf}100%{{transform:translate({X(-6):.2f}px,{Y(3):.2f}px)}}}}.s{{animation:s {T} linear infinite backwards}}.q{{transform-box:fill-box;transform-origin:center}}"
+    sq = lambda x, y, extra: f'<rect x="{X(x):.2f}" y="{Y(y):.2f}" width="{cs:.2f}" height="{cs:.2f}" rx="3.600" {extra}/>'
+    b = panel(0, 0, W, 228) + "".join(sq(x, y, f'fill="{SHADE[0]}"') for x in range(N) for y in range(7)); lit = ""; bar = ["0%{transform:scaleX(0)}"]; n = 0
+    ON, OFF = "opacity:1;transform:scale(1)", "opacity:0;transform:scale(.3)"
+    for r, (food, path, ate, t0) in enumerate(rounds):
+        end = t0 + len(path) - 1
+        for k, c in enumerate(sorted(ate, key=ate.get)):
+            e = t0 + ate[c]; a = (t0 if r else S) - REST + 3 + c[0] * 15 / N      # squares appear softly from left to right
+            if r: kfs = f"0%,{pc(a)}{{{OFF}}}{pc(a+9)},{pc(e-.35)}{{{ON}}}{pc(e)},100%{{opacity:0;transform:scale(1)}}"
+            else: kfs = f"0%,{pc(e-.35)}{{{ON}}}{pc(e)}{{opacity:0;transform:scale(1)}}{pc(e+.5)},{pc(a)}{{{OFF}}}{pc(a+9)},100%{{{ON}}}"
+            css += f"@keyframes c{n}{{{kfs}}}.c{n}{{animation:c{n} {T} linear infinite}}"
+            lit += sq(*c, f'class="q c{n}" fill="{SHADE[food[c]]}"'); n += 1
+            bar.append(f"{pc(e-.35)}{{transform:scaleX({k/len(ate):.4f})}}{pc(e)}{{transform:scaleX({(k+1)/len(ate):.4f})}}")
+        full = 1 if ate else 0; bar.append(f"{pc(end+2)}{{transform:scaleX({full})}}{pc(end+12)}{{transform:scaleX(0)}}")
+    css += f"@keyframes b{{{''.join(bar)}100%{{transform:scaleX(0)}}}}.b{{animation:b {T} linear infinite;transform-origin:32px 0}}"; body = ""
     for i in range(L - 1, -1, -1):
-        z = cs + (3.4, 2, 0, -2.2, -4.2)[i]; o = (cs - z) / 2
+        z = cs + (3.4, 2, 0, -2.4, -4.6)[i]; o = (cs - z) / 2
         body += f'<g class="s" style="animation-delay:{i*STEP:.3f}s"><rect x="{o:.2f}" y="{o:.2f}" width="{z:.2f}" height="{z:.2f}" rx="4.500" fill="{"#a06bff" if i == 0 else VIO}"/></g>'
-    b += lit + f'<g clip-path="url(#k)">{body}</g><rect x="32" y="228" width="936" height="10" rx="5" fill="{SHADE[0]}"/><g clip-path="url(#p)"><rect class="b" x="32" y="228" width="936" height="10" fill="{VIO}"/></g>'
-    out("snake", f"0 0 {W} {262+G}", b, css, f'<clipPath id="k"><rect x="2" y="2" width="996" height="258" rx="20"/></clipPath><clipPath id="p"><rect x="32" y="228" width="936" height="10" rx="5"/></clipPath>',
-        f"{total} contributions in the last year, eaten by a snake")
-    return f"<p>{img('snake.svg', '100%', f'{total} contributions in the last year, eaten by a snake', f'https://github.com/{USER}?tab=repositories')}</p>"
+    b += lit + f'<g clip-path="url(#k)">{body}</g><rect x="32" y="180" width="932" height="12" rx="6" fill="{SHADE[0]}"/><g clip-path="url(#p)"><rect class="b" x="32" y="180" width="932" height="12" fill="{VIO}"/></g>'
+    alt = f"A snake eats {total} contributions from the last year, then the word Obinary"
+    out("snake", f"0 0 {W} {228+G}", b, css, '<clipPath id="k"><rect x="2" y="2" width="996" height="224" rx="20"/></clipPath><clipPath id="p"><rect x="32" y="180" width="932" height="12" rx="6"/></clipPath>', alt)
+    return f"<p>{img('snake.svg', '100%', alt, f'https://github.com/{USER}?tab=repositories', 'See the projects')}</p>"
 
 # ------------------------------------------------------------ tools
 def is_file(link): return bool(re.search(r"/releases/(latest/)?download/|\.(exe|msi|dmg|pkg|zip|rar|7z|zxp|jsx|jsxbin|ffx|aex|py|js|cube|aep|prfpset|mogrt|blend|atn|psd|deb|appimage)(\?|$)", link, re.I))
@@ -195,52 +245,37 @@ def letters(name):
     p = re.findall(r"[A-Za-z0-9]+", name) or ["?"]; s = p[0][:2].capitalize() if len(p) == 1 else (p[0][0] + p[1][0]).upper()
     return f'<rect width="166" height="166" rx="16" fill="#fff"/>' + text(s, 83, 110, 74, 600, INK, track=-3, anchor="middle")
 
-def tool_card(name, t, c, full):
-    css = ""; desc = t.get("text", ""); info = t.get("info", "")
-    if full:
-        H = 300; art = picture(t, True); tx = 44 if art else 268; lim = 370 if art else 660; b = panel(c.x, 0, c.w, H)
-        if art: m = re.search(r"<style>(.*?)</style>", art, re.S); css = m.group(1) if m else ""; b += re.sub(r"<style>.*?</style>", "", art, flags=re.S)
-        else: b += f'<svg x="44" y="62" width="176" height="176" viewBox="0 0 166 166">{picture(t, False) or letters(t["name"])}</svg>'
-        b += text(t["name"], tx - 2, 112, fit(t["name"], 64, 600, lim), 600, track=-2.2)
-        for i, l in enumerate(wrap(desc, 23, 500, lim, 3)): b += text(l, tx, 160 + i * 31, 23, 500, GREY)
-        if info: b += f'<circle cx="{tx+6}" cy="257" r="6" fill="{VIO}"/>' + text(info, tx + 22, 263, 19, 500)
-    else:
-        H = 206; x = c.x; b = panel(x, 0, c.w, H) + f'<svg x="{x+20:.2f}" y="20" width="166" height="166" viewBox="0 0 166 166">{picture(t, False) or letters(t["name"])}</svg>'
-        b += text(t["name"], x + 208, 58, fit(t["name"], 27, 600, c.w - 224), 600, track=-.5)
-        for i, l in enumerate(wrap(desc, 19, 500, c.w - 224, 3 if not info else 2)): b += text(l, x + 208, 91 + i * 26, 19, 500, GREY)
-        if info: b += f'<circle cx="{x+214:.2f}" cy="165" r="6" fill="{VIO}"/>' + text(info, x + 230, 171, fit(info, 18.5, 500, c.w - 246), 500)
-    out(name, c.box(H), b, css, title=f'{t["name"]}. {desc}')
-    return img(f"{name}.svg", c.pct(), f'{t["name"]}. {desc}', t.get("link", ""), f'Open {t["name"]}')
-
-BH = 142
-def tool_button(name, t, btn, c):
-    small, big, link = btn; dl = is_file(link); x = c.x; lab = "Download" if dl else "Open"
-    b = panel(x, 0, c.w, BH) + text(small, x + 22, 36, fit(small, 18.5, 500, c.w - 40), 500, GREY) + text(big, x + 21, 68, fit(big, 27, 600, c.w - 40), 600, track=-.5)
-    pw = width(lab, 19, 600) + 62; bg, fg = (WHITE, INK) if dl else ("#2c2c2c", WHITE); ax = x + 22 + pw - 28
-    b += f'<rect x="{x+22:.2f}" y="85" width="{pw:.2f}" height="40" rx="20" fill="{bg}"/>' + text(lab, x + 39, 111.5, 19, 600, fg)
-    b += f'<path {stroke(fg, 2.6)} d="' + (f'M{ax:.2f} 97v13m-5.500 -5.500l5.500 5.500l5.500 -5.500M{ax-6.5:.2f} 114.500h13' if dl else f'M{ax-5:.2f} 111l10.500 -10.500m-8.500 0h8.500v8.500') + '"/>'
-    out(name, c.box(BH), b, title=f'{t["name"]} for {big}: {lab}')
-    return img(f"{name}.svg", c.pct(), f'{lab} {t["name"]}: {small}, {big}', link, f'{lab} {t["name"]} ({big})')
-
+TH = 178                                                           # height of a tool bar
+def tool_bar(k, t):
+    """One bar, 1000 units wide: the tool on the left, its options with their buttons on the right."""
+    bs = t["buttons"][:4]; bw = {0: 0, 1: 210, 2: 160, 3: 138, 4: 126}[len(bs)]; x0 = W - 20 - len(bs) * bw; frame = panel(0, 0, W, TH); key = f"tool-{k}"
+    b = f'<svg x="24" y="24" width="130" height="130" viewBox="0 0 166 166">{picture(t, False) or letters(t["name"])}</svg>'; lim = x0 - 184 - 14
+    b += text(t["name"], 183, 60, fit(t["name"], 36, 600, lim), 600, track=-1); info = t.get("info", "")
+    for i, l in enumerate(wrap(t.get("text", ""), 19, 500, lim, 2 if info else 3)): b += text(l, 184, 91 + i * 25, 19, 500, GREY)
+    if info: b += f'<circle cx="190" cy="143" r="5.500" fill="{VIO}"/>' + text(info, 204, 149, fit(info, 17.5, 500, lim - 20), 500)
+    parts = [(f"{key}", 0, x0, b, t.get("link", ""), f'{t["name"]}. {t.get("text", "")}', f'Open {t["name"]}')]
+    for z, (small, big, link) in enumerate(bs):
+        x = x0 + z * bw; w = bw - 10; dl = is_file(link); lab = "Download" if dl else "Open"; m = x + w / 2; bg, fg = (WHITE, INK) if dl else ("#333333", WHITE)
+        c = f'<rect x="{x:.2f}" y="24" width="{w}" height="130" rx="14" fill="{TILE}"/>' + text(small, m, 52, fit(small, 15.5, 500, w - 16), 500, GREY, anchor="middle") + text(big, m, 84, fit(big, 23, 600, w - 14), 600, track=-.4, anchor="middle")
+        lw = width(lab, 14, 600); pw = lw + 37; px0 = m - pw / 2; ax = px0 + pw - 16
+        c += f'<rect x="{px0:.2f}" y="105" width="{pw:.2f}" height="32" rx="16" fill="{bg}"/>' + text(lab, px0 + 12, 126, 14, 600, fg)
+        c += f'<path {stroke(fg, 2.2)} d="' + (f'M{ax:.2f} 115.500v7.500m-3.300-3.300l3.300 3.300l3.300-3.300M{ax-3.8:.2f} 126.500h7.600' if dl else f'M{ax-3.5:.2f} 125l7.500-7.500m-6.200 0h6.200v6.200') + '"/>'
+        parts.append((f"{key}-{z+1}", x - (0 if z else 0), W if z == len(bs) - 1 else x + bw, c, link, f'{lab} {t["name"]}: {small}, {big}', f'{lab} {t["name"]} for {big}'))
+    return frame, parts
 def tools(ts):
-    md, i = [], 0
-    while i < len(ts):
-        pair = ts[i:i+2] if len(ts) - i >= 2 else [ts[i]]; k = len(pair)
-        md.append("".join(tool_card(f"tool-{i+j+1}", t, Cell(j / k, (j + 1) / k), k == 1) for j, t in enumerate(pair)))
-        per = 4 // k; rows = max(math.ceil(len(t["buttons"]) / per) for t in pair)
-        for r in range(rows):
-            line = ""
-            for j, t in enumerate(pair):
-                bs = t["buttons"][r*per:(r+1)*per]
-                if not bs: 
-                    if any(q["buttons"][r*per:] for q in pair[j+1:]):
-                        c = Cell(j / k, (j + 1) / k); out("space", f"0 0 {W/k:.2f} {BH+G}", ""); line += img("space.svg", c.pct(), "")
-                    continue
-                for z, btn in enumerate(bs):
-                    a = j / k; s = 1 / k / len(bs); line += tool_button(f"tool-{i+j+1}-{r*per+z+1}", t, btn, Cell(a + z * s, a + (z + 1) * s))
-            md.append(line)
-        i += k
-    return "<p>" + "<br>".join(md) + "</p>"
+    many = len(ts) > 1; BAR = 700; BH = round(TH * BAR / W); md = []
+    for k, t in enumerate(ts, 1):
+        frame, parts = tool_bar(k, t); row = ""; used = 0
+        for n, (file, a, z, art, link, alt, tip) in enumerate(parts):
+            if many: e = round(z * BAR / W); w = e - used; used = e; row += px(f"{file}.svg", w, alt, link, tip, "tools-start" if k == 1 and n == 0 else "", BH)
+            else: row += img(f"{file}.svg", f"{math.floor((z - a) * 1000) / 10000:g}%", alt, link, tip)
+            out(file, f"{a:.2f} 0 {z-a:.2f} {TH + (0 if many else G)}", frame + art, title=alt, stretch=many)
+        if many and k > 1:                                         # small arrow after each bar: next tool, or back to the first
+            last = k == len(ts); chevron(f"tool-{k}-arrow", 44, BH, left=last)
+            row += px(f"tool-{k}-arrow.svg", 44, "Back to the first tool" if last else "Next tool", "#tools-start" if last else f"#tools-{k+1}", name="tools-more" if k == 2 else f"tools-{k}")
+        elif many: out("tool-gap", f"0 0 12 {BH}", ""); row += '<img align="top" src="./assets/tool-gap.svg" width="12" alt="">'
+        md.append(row)
+    return slider(md, "tools", BH, "More tools") if many else f"<p>{md[0]}</p>" if md else ""
 
 # ------------------------------------------------------------ videos
 def videos(chosen):
@@ -249,9 +284,9 @@ def videos(chosen):
         for e in re.findall(r"<entry>.*?</entry>", get(FEED).decode(), re.S):
             v = re.search(r"<yt:videoId>([\w-]+)", e).group(1); feed.append((v, html.unescape(re.search(r"<title>(.*?)</title>", e, re.S).group(1)))); dates[v] = re.search(r"<published>([\d-]{10})", e).group(1)
     except Exception as e: print("YouTube list not available today:", e)
-    names = dict(feed); ids = list(dict.fromkeys(chosen + [v for v, _ in feed]))[:3]
+    names = dict(feed); ids = list(dict.fromkeys(chosen + [v for v, _ in feed]))[:max(6, min(len(chosen), 12))]
     if len(ids) < 3: raise ValueError("fewer than three videos found")
-    md, new = "", {}; S = 2
+    md, new = [], {}; S = 2; VW, CW, H = 234, 222, 210
     F = lambda w, z: ImageFont.truetype(f"{HERE}/fonts/geist-{w}.ttf", round(z * S))
     for i, v in enumerate(ids):
         title = names.get(v) or json.loads(get(f"https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={v}&format=json"))["title"]
@@ -260,21 +295,21 @@ def videos(chosen):
             try: pic = Image.open(io.BytesIO(get(f"https://i.ytimg.com/vi/{v}/{q}.jpg"))).convert("RGB"); break
             except Exception: pic = None
         if pic is None: raise ValueError(f"no thumbnail for {v}")
-        c = Cell(i / 3, (i + 1) / 3); H = 292; Z = 4                                   # drawn at 4x, saved at 2x for smooth corners
-        cv = Image.new("RGBA", (round(W / 3 * S), (H + G) * S), (0, 0, 0, 0)); cw, th = round(c.w * S), round(c.w * S * 9 / 16)
+        Z = 4; cv = Image.new("RGBA", (VW * S, H * S), (0, 0, 0, 0)); cw, th = CW * S, round(CW * S * 9 / 16)      # drawn large, saved at 2x for smooth corners
         card = Image.new("RGB", (cw, H * S), INK); r = pic.width * 9 / 16
         if pic.height > r + 2: pic = pic.crop((0, round((pic.height - r) / 2), pic.width, round((pic.height + r) / 2)))
         card.paste(pic.resize((cw, th), Image.LANCZOS), (0, 0)); d = ImageDraw.Draw(card)
-        for k, l in enumerate(wrap(short, 20, 600, c.w - 38, 2)): d.text((18 * S, th + (34 + k * 26) * S), l, font=F(600, 20), fill=WHITE, anchor="ls")
+        for k, l in enumerate(wrap(short, 14, 600, CW - 26, 2)): d.text((13 * S, th + (24 + k * 18) * S), l, font=F(600, 14), fill=WHITE, anchor="ls")
         when = datetime.date.fromisoformat(dates[v]).strftime("%d %b %Y").lstrip("0") if v in dates else "Watch on YouTube"
-        y = (H - 21) * S; d.polygon([(19 * S, y - 13 * S), (19 * S, y), (30 * S, y - 6.5 * S)], fill="#a06bff"); d.text((38 * S, y), when, font=F(500, 17), fill=GREY, anchor="ls")
-        big = (cw * Z // S, H * Z); m = Image.new("L", big, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, big[0] - 1, big[1] - 1), R * Z, fill=255)
-        ln = Image.new("L", big, 0); ImageDraw.Draw(ln).rounded_rectangle((0, 0, big[0] - 1, big[1] - 1), R * Z, outline=46, width=round(1.5 * Z))
-        card.paste(Image.new("RGB", card.size, WHITE), (0, 0), ln.resize(card.size, Image.LANCZOS)); cv.paste(card, (round((c.x - c.a * W) * S), 0), m.resize(card.size, Image.LANCZOS))
+        y = (H - 14) * S; d.polygon([(13 * S, y - 9 * S), (13 * S, y), (20.5 * S, y - 4.5 * S)], fill="#a06bff"); d.text((26 * S, y), when, font=F(500, 12), fill=GREY, anchor="ls")
+        big = (cw * Z // S, H * Z); m = Image.new("L", big, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, big[0] - 1, big[1] - 1), 16 * Z, fill=255)
+        ln = Image.new("L", big, 0); ImageDraw.Draw(ln).rounded_rectangle((0, 0, big[0] - 1, big[1] - 1), 16 * Z, outline=46, width=round(1.2 * Z))
+        card.paste(Image.new("RGB", card.size, WHITE), (0, 0), ln.resize(card.size, Image.LANCZOS)); cv.paste(card, (0, 0), m.resize(card.size, Image.LANCZOS))
         buf = io.BytesIO(); cv.save(buf, "WEBP", quality=88, method=6); new[f"video-{i+1}.webp"] = buf.getvalue()
-        md += img(f"video-{i+1}.webp", c.pct(), title, f"https://www.youtube.com/watch?v={v}", f"Watch: {title}")
+        md.append(px(f"video-{i+1}.webp", VW, title, f"https://www.youtube.com/watch?v={v}", f"Watch: {title}", "videos-start" if i == 0 else ""))
     for f, data in new.items(): open(f"{OUT}/{f}", "wb").write(data)
-    return f"<p>{md}</p>"
+    chevron("videos-back", 44, H, left=True); md.append(px("videos-back.svg", 44, "Back to the first video", "#videos-start", name="videos-more"))
+    return slider(md, "videos", H, "More videos")
 
 # ------------------------------------------------------------ tech stack
 def tech(rows):
@@ -303,7 +338,7 @@ def tech(rows):
 # ------------------------------------------------------------ put it on the page
 def main():
     os.makedirs(OUT, exist_ok=True); s = settings(); path = f"{ROOT}/README.md"; page = open(path, encoding="utf-8").read(); bad = False
-    for mark, fn in (("NUMBERS", lambda: numbers(s["numbers"])), ("SNAKE", snake), ("TOOLS", lambda: tools(s["tools"])), ("VIDEOS", lambda: videos(s["videos"])), ("TECH", lambda: tech(s["tech"]))):
+    for mark, fn in (("PROFILE", lambda: profile(s["contact"])), ("NUMBERS", lambda: numbers(s["numbers"])), ("SNAKE", snake), ("TOOLS", lambda: tools(s["tools"])), ("VIDEOS", lambda: videos(s["videos"])), ("TECH", lambda: tech(s["tech"])), ("CONTACT", lambda: contact(s["contact"]))):
         try: new = fn()
         except Exception as e: print(f"{mark}: kept as it was, because {e}"); bad = True; continue
         page, n = re.subn(rf"(<!-- {mark} -->).*?(<!-- /{mark} -->)", lambda m: f"{m.group(1)}\n{new}\n{m.group(2)}", page, flags=re.S)
@@ -311,5 +346,5 @@ def main():
     open(path, "w", encoding="utf-8").write(page)
     used = set(re.findall(r"assets/([\w.-]+)", page))
     for f in os.listdir(OUT):                                      # remove drawings that are no longer on the page
-        if f not in used and re.match(r"(number|tool|video|tech|stat|btn|nav|header|contact|space|squares|toolbox|stats|dither|halftone|mandala-flip|folder-motion|refracted-glass|modifier-quick-search|lensbar)[\w-]*\.(svg|webp|png)$", f): os.remove(f"{OUT}/{f}")
+        if f not in used and re.match(r"(number|tools?|videos?|profile|tech|stat|btn|nav|header|contact|space|squares|toolbox|stats|dither|halftone|mandala-flip|folder-motion|refracted-glass|modifier-quick-search|lensbar)[\w-]*\.(svg|webp|png)$", f): os.remove(f"{OUT}/{f}")
 if __name__ == "__main__": main()
