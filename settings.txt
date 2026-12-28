@@ -1,0 +1,64 @@
+# ================================================================
+#  OBINARY PROFILE SETTINGS
+#  Change this file, click "Commit changes", and the page redraws
+#  itself in about a minute. Lines that start with # are only notes.
+# ================================================================
+
+
+# ---------------------------------------------------------- VIDEOS
+# Three videos are shown. The first link here is shown first.
+# Links you leave out are filled with your newest YouTube videos.
+# Example: put a new software video here and it takes first place.
+[videos]
+# https://www.youtube.com/watch?v=PASTE_A_VIDEO_HERE
+
+
+# ----------------------------------------------------------- TOOLS
+# One [tool] block for each tool. One tool fills the whole row,
+# two tools stand side by side.
+#   button = small text | name | link
+# If the link is a file (.exe .dmg .zip .zxp .jsx .ffx ...) the
+# button says "Download", otherwise it says "Open".
+[tool]
+name = Lensbar
+text = Fast screen recording and screenshots. One shortcut, and the bar slides in.
+info = Windows, Mac and browsers
+link = https://github.com/obinary/lensbar
+picture = lensbar
+button = Desktop app | Windows | https://github.com/obinary/lensbar/releases/latest/download/Lensbar-Setup.exe
+button = Desktop app | Mac | https://github.com/obinary/lensbar/releases/latest/download/Lensbar.dmg
+button = Browser extension | Chrome | https://chromewebstore.google.com/detail/hoalfmjoomoaopbpkgdkeelbgphmkndb
+button = Browser extension | Firefox | https://addons.mozilla.org/firefox/addon/lensbar-screenshot-recorder/
+
+# To add the next tool, copy these lines, remove the # and fill them in:
+# [tool]
+# name = Tool name
+# text = One or two short lines about what it does.
+# info = After Effects script
+# link = https://github.com/obinary/your-tool
+# button = Script | Version 1.0 | https://github.com/obinary/your-tool/releases/latest/download/your-tool.zip
+
+
+# --------------------------------------------------------- NUMBERS
+#   name = number | link
+[numbers]
+Instagram = 9.2K | https://instagram.com/obinarystudio
+Subscribers = 3.78K | https://www.youtube.com/@obinary
+Videos = 154 | https://www.youtube.com/@obinary/videos
+Releases = 18 | https://github.com/obinary/lensbar/releases
+
+
+# ------------------------------------------------------ TECH STACK
+#   name = link
+[tech]
+After Effects = https://www.youtube.com/playlist?list=PL_lZ08BdaTj_oyzzg-5bVNJ0lJtPoRQXO
+Premiere Pro = https://www.adobe.com/products/premiere.html
+Photoshop = https://www.youtube.com/playlist?list=PL_lZ08BdaTj9zuT44l-t7OKAaYDywIxFY
+Blender = https://www.blender.org
+Cavalry = https://www.youtube.com/playlist?list=PL_lZ08BdaTj9HYj0p6m4RXdcVroK16NzN
+JavaScript = https://developer.mozilla.org/docs/Web/JavaScript
+Python = https://www.python.org
+HTML5 = https://developer.mozilla.org/docs/Web/HTML
+CSS3 = https://developer.mozilla.org/docs/Web/CSS
+FFmpeg = https://ffmpeg.org
+GitHub = https://github.com/obinary?tab=repositories
